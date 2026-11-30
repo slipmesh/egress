@@ -72,8 +72,9 @@ A list with `install` on has its networks routed out of the node. Every such lis
 one table and one protocol, the node's annotations `slipmesh.net/route_table.egress` (a number, or
 `main`) and `slipmesh.net/route_proto_id.egress`; without the table annotation the agent installs
 and deletes nothing. Each route leaves through the gateway and link of its family's default route
-in `main`, with metric 16, below BIRD's 32; a family without a default route gets no routes. The
-routes are reconciled after every resolve, change of a list or the annotations, and change to the
+in `main`, with metric 16, below BIRD's 32, and on-link when it has a gateway, so BIRD learns it
+even where the gateway is on no connected network; a family without a default route gets no routes.
+The routes are reconciled after every resolve, change of a list or the annotations, and change to the
 kernel's links, routes or addresses.
 
 A failed resolve leaves the routes, and none is deleted until every installing list has resolved
