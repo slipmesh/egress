@@ -265,7 +265,7 @@ fn tagged(installer: &Installer, event: watcher::Result<watcher::Event<Node>>) {
         Ok(None) => {
             tracing::error!(
                 annotation = %route_table(install::CLASS),
-                "no route table; no routes are installed or deleted"
+                "no route table; no routes are installed"
             );
             None
         }
