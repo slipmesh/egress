@@ -17,6 +17,7 @@ use prometheus_client::metrics::family::Family;
 use prometheus_client::metrics::gauge::Gauge;
 use prometheus_client::registry::Registry;
 use serde_json::{Value, json};
+use sliplib_config::annotations::route_table;
 use sliplib_config::mesh_object::{self, Mesh};
 use sliplib_kube::{Agent, ApiTimeouts};
 use sliplib_net::IpNet;
@@ -259,10 +260,20 @@ fn tagged(installer: &Installer, event: watcher::Result<watcher::Event<Node>>) {
             return;
         }
     };
-    let tag = install::tag(&node.metadata.annotations.unwrap_or_default()).unwrap_or_else(|e| {
-        tracing::warn!(error = format!("{e:#}"), "no routes are installed");
-        None
-    });
+    let tag = match install::tag(&node.metadata.annotations.unwrap_or_default()) {
+        Ok(Some(tag)) => Some(tag),
+        Ok(None) => {
+            tracing::error!(
+                annotation = %route_table(install::CLASS),
+                "no route table; no routes are installed or deleted"
+            );
+            None
+        }
+        Err(e) => {
+            tracing::warn!(error = format!("{e:#}"), "no routes are installed");
+            None
+        }
+    };
     installer.set_tag(tag);
 }
 

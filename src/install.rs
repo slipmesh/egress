@@ -14,7 +14,7 @@ use tokio::sync::Notify;
 /// Below BIRD's 32, so both stay in the table and this one wins; not 0, which IPv4 lists back as
 /// none.
 pub const ROUTE_METRIC: u32 = 16;
-const CLASS: &str = "egress";
+pub const CLASS: &str = "egress";
 /// A burst of kernel changes, this agent's own among them, gives one reconcile.
 const SETTLE: Duration = Duration::from_secs(1);
 const AFTER_FAILURE: Duration = Duration::from_secs(30);
