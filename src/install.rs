@@ -67,6 +67,9 @@ pub fn routes(
                 gateway: default.gateway,
                 oif: default.oif,
                 metric: Some(ROUTE_METRIC),
+                // The uplink's gateway, on the link by definition: BIRD learns a route through one
+                // on no connected network only so. IPv4 refuses it without a gateway.
+                onlink: default.gateway.is_some(),
             })
         })
         .collect()
@@ -324,6 +327,7 @@ mod tests {
             gateway: Some(gateway.parse().unwrap()),
             oif: Some(oif),
             metric: Some(metric),
+            onlink: false,
         }
     }
 
@@ -336,6 +340,11 @@ mod tests {
             gateway: Some(gateway.parse().unwrap()),
             oif: Some(2),
             metric: None,
+            onlink: false,
+        };
+        let onlink = |route: Route| Route {
+            onlink: true,
+            ..route
         };
         let v4 = default("0.0.0.0/0", "192.0.2.1");
         let v6 = default("::/0", "2001:db8::1");
@@ -343,13 +352,29 @@ mod tests {
         assert_eq!(
             routes(networks.clone(), TAG, Some(&v4), Some(&v6)),
             [
-                route("198.51.100.0/24", "192.0.2.1", 2, ROUTE_METRIC),
-                route("3fff::/20", "2001:db8::1", 2, ROUTE_METRIC),
+                onlink(route("198.51.100.0/24", "192.0.2.1", 2, ROUTE_METRIC)),
+                onlink(route("3fff::/20", "2001:db8::1", 2, ROUTE_METRIC)),
             ]
         );
         assert_eq!(
-            routes(networks, TAG, Some(&v4), None),
-            [route("198.51.100.0/24", "192.0.2.1", 2, ROUTE_METRIC)]
+            routes(networks.clone(), TAG, Some(&v4), None),
+            [onlink(route(
+                "198.51.100.0/24",
+                "192.0.2.1",
+                2,
+                ROUTE_METRIC
+            ))]
+        );
+        let point_to_point = Route {
+            gateway: None,
+            ..v4
+        };
+        assert_eq!(
+            routes(networks, TAG, Some(&point_to_point), None),
+            [Route {
+                gateway: None,
+                ..route("198.51.100.0/24", "192.0.2.1", 2, ROUTE_METRIC)
+            }]
         );
     }
 
