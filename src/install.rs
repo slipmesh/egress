@@ -14,7 +14,7 @@ use tokio::sync::Notify;
 /// Below BIRD's 32, so both stay in the table and this one wins; not 0, which IPv4 lists back as
 /// none.
 pub const ROUTE_METRIC: u32 = 16;
-pub const CLASS: &str = "egress";
+const CLASS: &str = "egress";
 /// A burst of kernel changes, this agent's own among them, gives one reconcile.
 const SETTLE: Duration = Duration::from_secs(1);
 const AFTER_FAILURE: Duration = Duration::from_secs(30);
@@ -26,12 +26,12 @@ pub struct Tag {
     pub protocol: u8,
 }
 
-/// The tag a node's `annotations` give: none without a route table, as before the switch.
-pub fn tag(annotations: &BTreeMap<String, String>) -> Result<Option<Tag>> {
+/// The tag a node's `annotations` give.
+pub fn tag(annotations: &BTreeMap<String, String>) -> Result<Tag> {
     let table_key = route_table(CLASS);
-    let Some(table) = annotations.get(&table_key) else {
-        return Ok(None);
-    };
+    let table = annotations
+        .get(&table_key)
+        .with_context(|| format!("{table_key} is missing"))?;
     let table = match table.as_str() {
         "main" => MAIN_TABLE,
         number => number
@@ -45,7 +45,7 @@ pub fn tag(annotations: &BTreeMap<String, String>) -> Result<Option<Tag>> {
     let protocol = protocol
         .parse()
         .with_context(|| format!("{protocol_key} is {protocol:?}, not a protocol"))?;
-    Ok(Some(Tag { table, protocol }))
+    Ok(Tag { table, protocol })
 }
 
 /// The routes of `networks` under `tag`, each family's through its default route, `v4` or `v6`;
@@ -289,29 +289,32 @@ mod tests {
     const PROTOCOL: &str = "slipmesh.net/route_proto_id.egress";
 
     #[test]
-    fn a_node_gives_its_tag_by_its_annotations_and_none_without_a_table() {
-        assert_eq!(tag(&annotations(&[(PROTOCOL, "152")])).unwrap(), None);
+    fn a_node_gives_its_tag_by_its_annotations_and_refuses_a_missing_or_malformed_one() {
         assert_eq!(
             tag(&annotations(&[(TABLE, "main"), (PROTOCOL, "152")])).unwrap(),
-            Some(Tag {
+            Tag {
                 table: MAIN_TABLE,
                 protocol: 152
-            })
+            }
         );
         assert_eq!(
             tag(&annotations(&[(TABLE, "151"), (PROTOCOL, "152")])).unwrap(),
-            Some(Tag {
+            Tag {
                 table: 151,
                 protocol: 152
-            })
+            }
         );
         for refused in [
+            annotations(&[(PROTOCOL, "152")]),
             annotations(&[(TABLE, "151")]),
             annotations(&[(TABLE, "x"), (PROTOCOL, "152")]),
             annotations(&[(TABLE, "151"), (PROTOCOL, "x")]),
         ] {
             assert!(tag(&refused).is_err(), "{refused:?}");
         }
+        assert!(
+            format!("{:#}", tag(&annotations(&[(PROTOCOL, "152")])).unwrap_err()).contains(TABLE)
+        );
     }
 
     const TAG: Tag = Tag {
