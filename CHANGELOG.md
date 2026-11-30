@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-11-30
+
+### Build system 🛠️
+
+- Update sliplib to v0.29.0 (#19)
+
+### Documentation 📚
+
+- Shorten the README (#21)
+
+### Fixed 🐛
+
+- Update curve25519-dalek to 5.1.0 (#20)
+- Install each route on-link when it has a gateway (#22)
+
 ## [0.2.0] - 2026-11-28
 
 ### Added ✨
