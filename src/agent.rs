@@ -259,10 +259,9 @@ fn tagged(installer: &Installer, event: watcher::Result<watcher::Event<Node>>) {
             return;
         }
     };
-    let tag = install::tag(&node.metadata.annotations.unwrap_or_default()).unwrap_or_else(|e| {
-        tracing::warn!(error = format!("{e:#}"), "no routes are installed");
-        None
-    });
+    let tag = install::tag(&node.metadata.annotations.unwrap_or_default())
+        .inspect_err(|e| tracing::error!(error = format!("{e:#}"), "no routes are installed"))
+        .ok();
     installer.set_tag(tag);
 }
 
