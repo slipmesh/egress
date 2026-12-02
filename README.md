@@ -41,9 +41,6 @@ A failed query is asked again, up to six attempts. The resolve fails when a quer
 has given up, and so do a host with no address and a list with nothing left; the other queries'
 answers are kept.
 
-The router daemon of the Talos extensions keeps an IPv4-only copy of this resolver for format
-version 1; a defect found in one copy is checked against the other.
-
 ## Running the agent
 
 ```bash
