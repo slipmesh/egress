@@ -2696,8 +2696,8 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "sliplib-config"
-version = "0.32.0"
-source = "git+https://github.com/slipmesh/sliplib?tag=v0.32.0#dd2378dc890bd53d0560ce81fd798f6c3f7a8757"
+version = "0.36.0"
+source = "git+https://github.com/slipmesh/sliplib?tag=v0.36.0#e93a7fc966f18d2253832426c03ec54ee1d8f212"
 dependencies = [
  "indexmap",
  "k8s-openapi",
@@ -2713,10 +2713,9 @@ dependencies = [
 
 [[package]]
 name = "sliplib-kube"
-version = "0.32.0"
-source = "git+https://github.com/slipmesh/sliplib?tag=v0.32.0#dd2378dc890bd53d0560ce81fd798f6c3f7a8757"
+version = "0.36.0"
+source = "git+https://github.com/slipmesh/sliplib?tag=v0.36.0#e93a7fc966f18d2253832426c03ec54ee1d8f212"
 dependencies = [
- "anyhow",
  "futures",
  "kube",
  "serde",
@@ -2726,8 +2725,8 @@ dependencies = [
 
 [[package]]
 name = "sliplib-net"
-version = "0.32.0"
-source = "git+https://github.com/slipmesh/sliplib?tag=v0.32.0#dd2378dc890bd53d0560ce81fd798f6c3f7a8757"
+version = "0.36.0"
+source = "git+https://github.com/slipmesh/sliplib?tag=v0.36.0#e93a7fc966f18d2253832426c03ec54ee1d8f212"
 dependencies = [
  "futures",
  "ipnet",
@@ -2738,16 +2737,16 @@ dependencies = [
 
 [[package]]
 name = "sliplib-runtime"
-version = "0.32.0"
-source = "git+https://github.com/slipmesh/sliplib?tag=v0.32.0#dd2378dc890bd53d0560ce81fd798f6c3f7a8757"
+version = "0.36.0"
+source = "git+https://github.com/slipmesh/sliplib?tag=v0.36.0#e93a7fc966f18d2253832426c03ec54ee1d8f212"
 dependencies = [
- "anyhow",
  "bytes",
  "http-body-util",
  "hyper",
  "hyper-util",
  "prometheus-client",
  "socket2",
+ "thiserror 2.0.21",
  "tokio",
  "tokio-graceful-shutdown",
  "tokio-util",
@@ -2757,8 +2756,8 @@ dependencies = [
 
 [[package]]
 name = "sliplib-secrets"
-version = "0.32.0"
-source = "git+https://github.com/slipmesh/sliplib?tag=v0.32.0#dd2378dc890bd53d0560ce81fd798f6c3f7a8757"
+version = "0.36.0"
+source = "git+https://github.com/slipmesh/sliplib?tag=v0.36.0#e93a7fc966f18d2253832426c03ec54ee1d8f212"
 dependencies = [
  "base64 0.23.1",
  "curve25519-dalek",
@@ -2769,8 +2768,8 @@ dependencies = [
 
 [[package]]
 name = "sliplib-yaml"
-version = "0.32.0"
-source = "git+https://github.com/slipmesh/sliplib?tag=v0.32.0#dd2378dc890bd53d0560ce81fd798f6c3f7a8757"
+version = "0.36.0"
+source = "git+https://github.com/slipmesh/sliplib?tag=v0.36.0#e93a7fc966f18d2253832426c03ec54ee1d8f212"
 dependencies = [
  "serde",
  "serde_path_to_error",
