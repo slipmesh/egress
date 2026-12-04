@@ -90,5 +90,6 @@ async fn run(listen: SocketAddr) -> Result<()> {
             agent::run(agent, shutdown, &API_TIMEOUTS, metrics).await
         },
     )
-    .await
+    .await?;
+    Ok(())
 }
