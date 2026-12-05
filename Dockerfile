@@ -6,7 +6,7 @@
 #
 # kube's rustls client reads CA certificates from the filesystem and has no bundle compiled in, so
 # `FROM scratch` takes Alpine's one bundle file.
-FROM alpine:3.24 AS certs
+FROM alpine:3.25 AS certs
 RUN apk add --no-cache ca-certificates
 
 FROM scratch
