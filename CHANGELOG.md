@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-07
+
+### Build system 🛠️
+
+- Update sliplib to v0.32.0 (#26)
+- Update sliplib to v0.36.0 (#27)
+- Update non-major (#28)
+- Update rust crate kube to 5.3.0 (#30)
+
+### CI/CD ⚙️
+
+- Move the shared workflows to v4.0.3 (#31)
+
+### Documentation 📚
+
+- Drop the note on the router's copy of the resolver (#25)
+
+### Fixed 🐛
+
+- Say when the node gives no route table (#24)
+- Convert run's error into main's (#29)
+
 ## [0.2.1] - 2026-11-30
 
 ### Build system 🛠️
