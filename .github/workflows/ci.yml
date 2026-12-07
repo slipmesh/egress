@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   checks:
-    uses: slipmesh/.github/.github/workflows/rust.yml@v4.0.2
+    uses: slipmesh/.github/.github/workflows/rust.yml@v4.0.3
 
   # The API server's own checks of the CRDs, their rules' cost among them, which no local evaluator
   # estimates, the example against them, and the DaemonSet and its RBAC.
@@ -41,18 +41,18 @@ jobs:
 
   release-commit:
     if: github.event_name == 'push'
-    uses: slipmesh/.github/.github/workflows/release-commit.yml@v4.0.2
+    uses: slipmesh/.github/.github/workflows/release-commit.yml@v4.0.3
 
   build:
     needs: [release-commit, checks, apiserver]
     if: needs.release-commit.outputs.version != ''
-    uses: slipmesh/.github/.github/workflows/rust-build.yml@v4.0.2
+    uses: slipmesh/.github/.github/workflows/rust-build.yml@v4.0.3
     with:
       binaries: egress
 
   image:
     needs: build
-    uses: slipmesh/.github/.github/workflows/image.yml@v4.0.2
+    uses: slipmesh/.github/.github/workflows/image.yml@v4.0.3
     permissions:
       contents: read
       packages: write
@@ -61,7 +61,7 @@ jobs:
   # would fail on fails here.
   image-check:
     if: github.event_name == 'pull_request'
-    uses: slipmesh/.github/.github/workflows/image.yml@v4.0.2
+    uses: slipmesh/.github/.github/workflows/image.yml@v4.0.3
     permissions:
       contents: read
       packages: write
@@ -71,7 +71,7 @@ jobs:
 
   promote:
     needs: [release-commit, image]
-    uses: slipmesh/.github/.github/workflows/promote.yml@v4.0.2
+    uses: slipmesh/.github/.github/workflows/promote.yml@v4.0.3
     permissions:
       contents: read
       packages: write
@@ -80,7 +80,7 @@ jobs:
 
   tag:
     needs: [release-commit, promote]
-    uses: slipmesh/.github/.github/workflows/tag-release.yml@v4.0.2
+    uses: slipmesh/.github/.github/workflows/tag-release.yml@v4.0.3
     permissions:
       contents: write
     with:
@@ -88,7 +88,7 @@ jobs:
 
   release:
     needs: [release-commit, tag]
-    uses: slipmesh/.github/.github/workflows/release.yml@v4.0.2
+    uses: slipmesh/.github/.github/workflows/release.yml@v4.0.3
     permissions:
       contents: write
     with:
