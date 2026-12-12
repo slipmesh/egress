@@ -36,9 +36,9 @@ sliplib-kube = { git = "https://github.com/slipmesh/sliplib", tag = "v0.36.1" }
 sliplib-net = { git = "https://github.com/slipmesh/sliplib", tag = "v0.36.1", features = ["netlink"] }
 sliplib-runtime = { git = "https://github.com/slipmesh/sliplib", tag = "v0.36.1", features = ["metrics"] }
 sliplib-yaml = { git = "https://github.com/slipmesh/sliplib", tag = "v0.36.1" }
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "sync", "time"] }
 tracing = "0.1.44"
 
 [dev-dependencies]
-tokio = { version = "1.54.1", features = ["test-util"] }
+tokio = { version = "1.54.2", features = ["test-util"] }
 kube = { version = "5.3.0", default-features = false, features = ["cel", "derive"] }
