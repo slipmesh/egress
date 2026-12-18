@@ -173,7 +173,7 @@ pub async fn run(
     let (mesh, _) = watch::channel(Endpoints::Unread);
     let shared = Shared {
         api: api.clone(),
-        resolver: Arc::new(Resolver::new(resolve::RIPESTAT)?),
+        resolver: Arc::new(Resolver::new()?),
         metrics,
         installer: Arc::clone(&installer),
         node: agent.node.clone(),
