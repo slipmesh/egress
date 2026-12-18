@@ -7,7 +7,6 @@ use anyhow::{Context, Result, bail, ensure};
 use hickory_resolver::lookup::Lookup;
 use hickory_resolver::net::NetError;
 use hickory_resolver::proto::rr::{RData, RecordType};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sliplib_config::mesh_object::MeshSpec;
 use sliplib_net::IpNet;
@@ -17,8 +16,7 @@ use std::net::IpAddr;
 use std::time::{Duration, Instant, SystemTime};
 
 /// What one query asks.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Query {
     Asn(String),
     Country(String),
@@ -37,8 +35,7 @@ pub fn queries(source: &Source) -> Vec<Query> {
 }
 
 /// One query's networks, and how long they hold from when they were resolved.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Answer {
     pub networks: Vec<IpNet>,
     pub resolved_at: SystemTime,
@@ -136,6 +133,7 @@ impl Endpoints {
     }
 }
 
+const RIPESTAT: &str = "https://stat.ripe.net";
 /// RIPEstat's documented limit is 8 concurrent requests per address; this stays under it.
 const RIPESTAT_CONCURRENCY: usize = 5;
 /// From some networks RIPEstat takes half a minute to answer and close to one to fail.
@@ -154,18 +152,15 @@ const ATTEMPTS: u32 = 6;
 const FIRST_BACKOFF: Duration = Duration::from_secs(5);
 const MAX_BACKOFF: Duration = Duration::from_secs(180);
 
-pub const RIPESTAT: &str = "https://stat.ripe.net";
-
 pub struct Resolver {
-    ripestat: String,
     http: reqwest::Client,
     ripestat_permits: tokio::sync::Semaphore,
     dns: hickory_resolver::TokioResolver,
 }
 
 impl Resolver {
-    /// RIPEstat at `ripestat`, names through the system's resolver configuration.
-    pub fn new(ripestat: &str) -> Result<Self> {
+    /// Names go through the system's resolver configuration.
+    pub fn new() -> Result<Self> {
         let http = reqwest::Client::builder()
             .timeout(RIPESTAT_TIMEOUT)
             .user_agent(RIPESTAT_SOURCEAPP)
@@ -176,7 +171,6 @@ impl Resolver {
             .build()
             .context("failed to build the DNS resolver")?;
         Ok(Self {
-            ripestat: ripestat.trim_end_matches('/').to_owned(),
             http,
             ripestat_permits: tokio::sync::Semaphore::new(RIPESTAT_CONCURRENCY),
             dns,
@@ -189,7 +183,7 @@ impl Resolver {
         let (networks, records_ttl) = match query {
             Query::Prefixes(prefixes) => (literal(prefixes)?, None),
             Query::Asn(_) | Query::Country(_) => {
-                let url = ripestat_url(&self.ripestat, query)?;
+                let url = ripestat_url(query)?;
                 let networks = retry(|| async { ripestat_networks(query, &self.get(&url).await?) })
                     .await
                     .with_context(|| format!("{query:?} from RIPEstat"))?;
@@ -268,32 +262,21 @@ async fn retry<T, F: Future<Output = Result<T>>>(mut attempt: impl FnMut() -> F)
         .with_context(|| format!("gave up after {ATTEMPTS} attempts"))
 }
 
-/// The request for an ASN's or a country's networks. Both go into the URL, so each is checked
-/// to be what it says first.
-fn ripestat_url(base: &str, query: &Query) -> Result<String> {
+/// The request for an ASN's or a country's networks. Both go into the URL unescaped: the CRD's
+/// rules admit only `AS` and digits, and two letters.
+fn ripestat_url(query: &Query) -> Result<String> {
     let path = match query {
-        Query::Asn(asn) => {
-            let digits = asn
-                .strip_prefix("AS")
-                .with_context(|| format!("ASN {asn:?} does not start with AS"))?;
-            ensure!(
-                !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()),
-                "ASN {asn:?} is not AS and digits"
-            );
-            format!("announced-prefixes/data.json?resource={asn}")
-        }
+        Query::Asn(asn) => format!("announced-prefixes/data.json?resource={asn}"),
         Query::Country(country) => {
-            ensure!(
-                country.len() == 2 && country.bytes().all(|b| b.is_ascii_alphabetic()),
-                "country {country:?} is not two letters"
-            );
             // In upper case, as RIPEstat takes it; IPv4 as prefixes rather than ranges.
             let country = country.to_ascii_uppercase();
             format!("country-resource-list/data.json?resource={country}&v4_format=prefix")
         }
         Query::Host(_) | Query::Prefixes(_) => bail!("{query:?} is not asked of RIPEstat"),
     };
-    Ok(format!("{base}/data/{path}&sourceapp={RIPESTAT_SOURCEAPP}"))
+    Ok(format!(
+        "{RIPESTAT}/data/{path}&sourceapp={RIPESTAT_SOURCEAPP}"
+    ))
 }
 
 /// The networks of RIPEstat's answer `body` to `query`. A status other than `ok` or a missing
@@ -545,27 +528,16 @@ mod tests {
     }
 
     #[test]
-    fn ripestat_is_asked_for_the_checked_resource_by_this_app() {
-        let base = "https://ripestat.example";
+    fn ripestat_is_asked_for_the_resource_by_this_app() {
         assert_eq!(
-            ripestat_url(base, &Query::Asn("AS64496".into())).unwrap(),
-            "https://ripestat.example/data/announced-prefixes/data.json?resource=AS64496&sourceapp=slipmesh-egress"
+            ripestat_url(&Query::Asn("AS64496".into())).unwrap(),
+            "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64496&sourceapp=slipmesh-egress"
         );
         assert_eq!(
-            ripestat_url(base, &Query::Country("xx".into())).unwrap(),
-            "https://ripestat.example/data/country-resource-list/data.json?resource=XX&v4_format=prefix&sourceapp=slipmesh-egress"
+            ripestat_url(&Query::Country("xx".into())).unwrap(),
+            "https://stat.ripe.net/data/country-resource-list/data.json?resource=XX&v4_format=prefix&sourceapp=slipmesh-egress"
         );
-        for refused in [
-            Query::Asn("64496".into()),
-            Query::Asn("AS".into()),
-            Query::Asn("AS64496&x=1".into()),
-            Query::Country("X".into()),
-            Query::Country("XXX".into()),
-            Query::Country("X&".into()),
-            Query::Host("a.example".into()),
-        ] {
-            assert!(ripestat_url(base, &refused).is_err(), "{refused:?}");
-        }
+        assert!(ripestat_url(&Query::Host("a.example".into())).is_err());
     }
 
     #[test]
