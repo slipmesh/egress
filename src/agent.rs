@@ -42,40 +42,34 @@ struct FamilyLabels {
 }
 
 /// Each list's counts, its last resolve and its failures.
+#[derive(Default)]
 pub struct Metrics {
-    pub registry: Registry,
     prefixes: Family<FamilyLabels, Gauge>,
     last_resolve: Family<ListLabels, Gauge>,
     errors: Family<ListLabels, Counter>,
 }
 
-impl Default for Metrics {
-    fn default() -> Self {
-        let prefixes = Family::default();
-        let last_resolve = Family::default();
-        let errors = Family::default();
+impl Metrics {
+    pub fn registry(&self) -> Registry {
         let mut registry = Registry::with_prefix("slipmesh_egress");
         registry.register(
             "prefixes",
             "Prefixes of the list, by family",
-            prefixes.clone(),
+            self.prefixes.clone(),
         );
         registry.register(
             "last_resolve_timestamp_seconds",
             "When the list last resolved",
-            last_resolve.clone(),
+            self.last_resolve.clone(),
         );
-        registry.register("resolve_errors", "Resolves that failed", errors.clone());
-        Self {
-            registry,
-            prefixes,
-            last_resolve,
-            errors,
-        }
+        registry.register(
+            "resolve_errors",
+            "Resolves that failed",
+            self.errors.clone(),
+        );
+        registry
     }
-}
 
-impl Metrics {
     fn resolved(&self, egress: &str, counts: (u32, u32), at: SystemTime) {
         for (family, count) in [("ipv4", counts.0), ("ipv6", counts.1)] {
             let labels = FamilyLabels {
@@ -848,7 +842,7 @@ mod tests {
         metrics.failed("a");
         let encoded = || {
             let mut out = String::new();
-            prometheus_client::encoding::text::encode(&mut out, &metrics.registry).unwrap();
+            prometheus_client::encoding::text::encode(&mut out, &metrics.registry()).unwrap();
             out
         };
         let text = encoded();
