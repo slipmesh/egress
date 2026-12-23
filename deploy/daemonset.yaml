@@ -65,7 +65,7 @@ spec:
       priorityClassName: system-node-critical
       containers:
         - name: egress
-          image: ghcr.io/slipmesh/egress:v0.2.3
+          image: ghcr.io/slipmesh/egress:v0.2.4
           # Root, which an added capability needs, with the node's routes and nothing more.
           securityContext:
             capabilities:
