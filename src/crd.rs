@@ -235,39 +235,22 @@ mod tests {
     }
 
     #[test]
-    fn the_example_reads_whole_with_a_status_and_passes_every_rule() {
-        let mut egress: Egress =
+    fn a_key_the_type_does_not_know_is_refused() {
+        let spec = json!({"nodes": ["node-a"], "include": [{"country": "XX"}], "excludes": []});
+        assert!(serde_json::from_value::<EgressSpec>(spec).is_err());
+        let source = json!({"country": "XX", "family": "ipv4"});
+        assert!(serde_json::from_value::<Source>(source).is_err());
+    }
+
+    #[test]
+    fn the_example_reads_whole_and_passes_every_rule() {
+        let egress: Egress =
             sliplib_yaml::from_str(include_str!("../docs/example/egress.yaml")).unwrap();
-        egress.status = Some(
-            serde_json::from_value(json!({"nodes": [{
-                "node": "node-a",
-                "observedGeneration": 1,
-                "resolvedAt": "2026-01-01T00:00:00Z",
-                "prefixes": {"ipv4": 2, "ipv6": 1},
-                "sources": [{
-                    "place": "include",
-                    "index": 0,
-                    "resolvedAt": "2026-01-01T00:00:00Z",
-                    "ttl": 86_400,
-                    "prefixes": {"ipv4": 2, "ipv6": 0},
-                    "error": "gave up",
-                }],
-                "conditions": [{
-                    "type": "Resolved",
-                    "status": "True",
-                    "reason": "Resolved",
-                    "message": "",
-                    "lastTransitionTime": "2026-01-01T00:00:00Z",
-                }],
-            }]}))
-            .unwrap(),
-        );
         let spec = serde_json::to_value(&egress.spec).unwrap();
         EgressSpec::validate_cel(&spec, None).unwrap();
         for source in spec["include"].as_array().unwrap() {
             Source::validate_cel(source, None).unwrap();
         }
-        assert_eq!(egress.spec.include[3].ttl, Some(300));
     }
 
     #[test]

@@ -1,0 +1,20 @@
+# What talks to the API server, the kernel's netlink and RIPEstat, which no test here stands in for.
+# A run on a node covers them.
+exclude_re = [
+  # The process and its watches of the API server.
+  "replace run -> Result<\\(\\)> with Ok\\(\\(\\)\\)",
+  # What a watched change starts and ends: a list's task, which writes to the API server.
+  "replace changed with \\(\\)",
+  "replace stop with \\(\\)",
+  # A list's task: it waits for the first read of the Mesh and applies its status.
+  "replace keep_resolved with \\(\\)",
+  "replace != with == in keep_resolved",
+  # The loop that dumps and changes the kernel's routes; the `!` and `||` only decide a log line.
+  "replace keep_installed with \\(\\)",
+  "replace reconcile -> Result<\\(\\)>",
+  "delete ! in reconcile",
+  "replace \\|\\| with && in reconcile",
+  # The request to RIPEstat, and the limit of its answer's length, which nothing else reads.
+  "replace Resolver::get -> Result<String>",
+  "replace << with >>$",
+]
