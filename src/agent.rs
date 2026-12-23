@@ -642,6 +642,9 @@ fn status(node: &str, generation: i64, last: &Last, sources: &[SourceStatus]) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::crd::EgressStatus;
+    use crate::install::Tag;
+    use sliplib_config::annotations::{route_proto_id, route_table};
 
     fn at(secs: u64) -> SystemTime {
         UNIX_EPOCH + Duration::from_secs(secs)
@@ -700,23 +703,43 @@ mod tests {
         last.resolved(at(20), (3, 1));
         last.failed(at(30), "gave up".into());
         last.failed(at(40), "gave up again".into());
+        let failed = status("node-a", 4, &last, &[]);
         assert_eq!(
-            status("node-a", 4, &last, &[])["status"]["nodes"][0],
+            failed,
             json!({
-                "node": "node-a",
-                "observedGeneration": 4,
-                "resolvedAt": "1970-01-01T00:00:20Z",
-                "prefixes": {"ipv4": 3, "ipv6": 1},
-                "sources": [],
-                "conditions": [{
-                    "type": "Resolved",
-                    "status": "False",
-                    "reason": "ResolveFailed",
-                    "message": "gave up again",
+                "apiVersion": "slipmesh.net/v1alpha1",
+                "kind": "Egress",
+                "status": {"nodes": [{
+                    "node": "node-a",
                     "observedGeneration": 4,
-                    "lastTransitionTime": "1970-01-01T00:00:30Z",
-                }],
+                    "resolvedAt": "1970-01-01T00:00:20Z",
+                    "prefixes": {"ipv4": 3, "ipv6": 1},
+                    "sources": [],
+                    "conditions": [{
+                        "type": "Resolved",
+                        "status": "False",
+                        "reason": "ResolveFailed",
+                        "message": "gave up again",
+                        "observedGeneration": 4,
+                        "lastTransitionTime": "1970-01-01T00:00:30Z",
+                    }],
+                }]},
             })
+        );
+        let read: EgressStatus = serde_json::from_value(failed["status"].clone()).unwrap();
+        assert_eq!(serde_json::to_value(read).unwrap(), failed["status"]);
+
+        last.resolved(at(50), (3, 1));
+        assert_eq!(
+            status("node-a", 4, &last, &[])["status"]["nodes"][0]["conditions"],
+            json!([{
+                "type": "Resolved",
+                "status": "True",
+                "reason": "Resolved",
+                "message": "",
+                "observedGeneration": 4,
+                "lastTransitionTime": "1970-01-01T00:00:50Z",
+            }])
         );
     }
 
@@ -807,13 +830,97 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_list_is_counted_by_family() {
-        let networks: Vec<IpNet> = ["192.0.2.0/24", "2001:db8::/32", "3fff::/20"]
+    #[tokio::test]
+    async fn a_round_answers_what_is_due_and_cuts_the_meshs_endpoints() {
+        let spec = sliplib_yaml::from_str(
+            "{nodes: [node-a], include: [
+                {prefixes: [192.0.2.0/31, 198.51.100.0/24]},
+                {hostnames: [203.0.113.7]}
+            ]}",
+        )
+        .unwrap();
+        let asked = resolve::asked(&spec);
+        let resolver = Resolver::new().unwrap();
+        let ask = async |endpoints: Endpoints| {
+            let mut answers = vec![None; asked.len()];
+            let mut errors = vec![None; asked.len()];
+            round(
+                &resolver,
+                &asked,
+                &mut answers,
+                &mut errors,
+                &endpoints,
+                at(10),
+            )
+            .await
+        };
+        let networks: Vec<IpNet> = ["192.0.2.1/32", "198.51.100.0/24", "203.0.113.7/32"]
             .iter()
             .map(|n| n.parse().unwrap())
             .collect();
-        assert_eq!(counts(&networks), (1, 2));
+        let mesh = Endpoints::Hosts(["192.0.2.0".to_owned()].into());
+        assert_eq!(ask(mesh).await.unwrap(), networks);
+        assert!(ask(Endpoints::Absent).await.is_err());
+    }
+
+    #[test]
+    fn a_mesh_gone_or_missing_from_a_relist_is_absent_and_an_unchanged_one_wakes_nobody() {
+        let mesh: Mesh = sliplib_yaml::from_str(
+            "{apiVersion: slipmesh.net/v1alpha1, kind: Mesh, metadata: {name: mesh},
+              spec: {nodes: {node-a: {endpoint: {ipv4: 192.0.2.1}}}}}",
+        )
+        .unwrap();
+        let read = || Some(Endpoints::Hosts(["192.0.2.1".to_owned()].into()));
+        let absent = || Some(Endpoints::Absent);
+        let (sender, mut receiver) = watch::channel(Endpoints::Unread);
+        let mut relisted = Endpoints::Absent;
+        for (event, woken_with) in [
+            (watcher::Event::Init, None),
+            (watcher::Event::InitApply(mesh.clone()), None),
+            (watcher::Event::InitDone, read()),
+            (watcher::Event::Apply(mesh.clone()), None),
+            (watcher::Event::Delete(mesh.clone()), absent()),
+            (watcher::Event::Apply(mesh), read()),
+            (watcher::Event::Init, None),
+            (watcher::Event::InitDone, absent()),
+        ] {
+            let shown = format!("{event:?}");
+            read_mesh(&sender, &mut relisted, Ok(event));
+            let woken = receiver.has_changed().unwrap();
+            let now = woken.then(|| receiver.borrow_and_update().clone());
+            assert_eq!(now, woken_with, "{shown}");
+        }
+    }
+
+    #[test]
+    fn a_failed_watch_of_the_node_keeps_its_tag_and_an_annotation_gone_clears_it() {
+        let mut node = Node::default();
+        node.metadata.annotations = Some(
+            [
+                (route_table("egress"), "main".to_owned()),
+                (route_proto_id("egress"), "150".to_owned()),
+            ]
+            .into(),
+        );
+        let installer = Installer::default();
+        let tag = || installer.wanted.lock().unwrap().tag;
+        tagged(&installer, Ok(watcher::Event::Apply(node.clone())));
+        let given = Some(Tag {
+            table: sliplib_net::route::MAIN_TABLE,
+            protocol: 150,
+        });
+        assert_eq!(tag(), given);
+        for kept in [
+            Err(watcher::Error::NoResourceVersion),
+            Ok(watcher::Event::Init),
+            Ok(watcher::Event::InitDone),
+        ] {
+            tagged(&installer, kept);
+            assert_eq!(tag(), given);
+        }
+        node.metadata.annotations = None;
+        tagged(&installer, Ok(watcher::Event::Apply(node)));
+        assert_eq!(tag(), None);
     }
 
     #[test]

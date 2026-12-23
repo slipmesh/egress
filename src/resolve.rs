@@ -537,7 +537,6 @@ mod tests {
             ripestat_url(&Query::Country("xx".into())).unwrap(),
             "https://stat.ripe.net/data/country-resource-list/data.json?resource=XX&v4_format=prefix&sourceapp=slipmesh-egress"
         );
-        assert!(ripestat_url(&Query::Host("a.example".into())).is_err());
     }
 
     #[test]

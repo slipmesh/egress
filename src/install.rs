@@ -106,8 +106,8 @@ pub fn plan(wanted: &[Route], listed: &[Route], may_delete: bool) -> (Vec<Route>
 
 /// What this node's routes should be.
 #[derive(Debug, Default)]
-struct Wanted {
-    tag: Option<Tag>,
+pub(crate) struct Wanted {
+    pub(crate) tag: Option<Tag>,
     /// Each installing list's last good networks, none before its first.
     lists: HashMap<String, Option<Vec<IpNet>>>,
     /// Whether every `Egress` has been listed once, so that no installing list is missing.
@@ -127,7 +127,7 @@ impl Wanted {
 /// What this node's routes should be, and the wake-up of the loop that installs them.
 #[derive(Debug, Default)]
 pub struct Installer {
-    wanted: Mutex<Wanted>,
+    pub(crate) wanted: Mutex<Wanted>,
     wake: Notify,
 }
 
