@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-24
+
+### Breaking changes 💥
+
+- Leave resource requests and limits to each deployment (#48)
+
+### Build system 🛠️
+
+- Update sliplib to v0.45.0 (#47)
+
+### Tests ✅
+
+- Keep one test per break and pin what none caught (#46)
+
 ## [0.2.4] - 2026-12-23
 
 ### Build system 🛠️
