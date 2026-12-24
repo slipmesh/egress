@@ -53,6 +53,9 @@ slipmesh manifest --in <files> | kubectl apply -f -
 `NODE_NAME` through the Downward API. Each answer is asked again once its lifetime is over; a
 changed `spec` starts the list anew; after a query gives up, the list is tried again 3 min later.
 
+The manifest sets no resource requests or limits: add your own. A resolve's memory peak grows with
+the size of the lists.
+
 After every resolve the node applies its own entry of `status.nodes`, with the field manager
 `egress/<node>`: `resolvedAt` of the last good resolve, the prefix count per family, the `Resolved`
 condition and `sources`, one item per source, which is next asked at its `resolvedAt` plus its
