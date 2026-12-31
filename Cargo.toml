@@ -24,12 +24,12 @@ kube = { version = "5.3.0", default-features = false, features = ["client", "der
 # Every list's queries at once, the first failure ending them all.
 futures = "0.3.34"
 # aws-lc-rs: one provider for this client and kube's.
-reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+reqwest = { version = "0.13.6", default-features = false, features = ["rustls"] }
 prometheus-client = "0.26.0"
 schemars = "1.2.3"
 serde = { version = "1.0.230", features = ["derive"] }
 # The derive's code names it.
-serde_json = "1.0.157"
+serde_json = "1.0.158"
 # The annotations that give the route table and protocol, and the `Mesh` resource.
 sliplib-config = { git = "https://github.com/slipmesh/sliplib", tag = "v0.45.0", features = ["kube"] }
 sliplib-kube = { git = "https://github.com/slipmesh/sliplib", tag = "v0.45.0" }
