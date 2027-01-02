@@ -14,7 +14,7 @@ name = "egress"
 path = "src/main.rs"
 
 [dependencies]
-anyhow = "1.0.106"
+anyhow = "1.0.107"
 clap = { version = "4.6.10", features = ["derive"] }
 # Each answer's TTL, which tokio's lookup gives none of.
 hickory-resolver = "0.26.4"
